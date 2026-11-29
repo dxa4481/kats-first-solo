@@ -175,7 +175,7 @@
   function scrollToScene(){$('#explore').scrollIntoView({behavior:'smooth'})}
   function stopMedia(){radio.pause();cockpit.pause();guideClip.pause()}
   function playMusic(){if(!scoreEnabled)return;score.play().catch(()=>{$('#musicToggle').textContent='Music unavailable'})}
-  function musicFor(kind){scoreTarget=!scoreEnabled?0:kind==='radio'?.045:kind==='cockpit'?.075:kind==='clip'?.09:kind==='nick'?.43:kind==='travel'?.16:.23}
+  function musicFor(kind){scoreTarget=!scoreEnabled?0:kind==='radio'?.045:kind==='cockpit'?.075:kind==='clip'?.09:kind==='nick'?.43:kind==='travel'?.16:.23;if(['radio','cockpit','clip'].includes(kind))score.volume=Math.min(score.volume,scoreTarget)}
   function showCue(s){
     $('#guideCount').textContent=String(cueIndex+1).padStart(2,'0')+' / '+story.length;
     $('#guideClock').textContent='NOV 28 · '+fmt(s.t,false)+' PST';
