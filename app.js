@@ -176,6 +176,7 @@
   function scrollToScene(){$('#explore').scrollIntoView({behavior:'smooth'})}
   function stopMedia(){radio.pause();cockpit.pause();guideClip.pause()}
   function playMusic(){if(!scoreEnabled)return;score.play().catch(()=>{$('#musicToggle').textContent='Music unavailable'})}
+  function seekScore(seconds){const forCue=cueIndex;const apply=()=>{if(cueIndex!==forCue||phase!=='playing'||!(score.duration>seconds+2))return;score.volume=0;score.currentTime=seconds;playMusic()};if(score.readyState>=1)apply();else score.addEventListener('loadedmetadata',apply,{once:true})}
   function musicFor(kind){scoreTarget=!scoreEnabled?0:kind==='radio'?.045:kind==='cockpit'?.075:kind==='clip'?.09:kind==='nick'?.43:kind==='travel'?.16:.23;if(['radio','cockpit','clip'].includes(kind))score.volume=Math.min(score.volume,scoreTarget)}
   function showCue(s){
     $('#guideCount').textContent=String(cueIndex+1).padStart(2,'0')+' / '+story.length;
@@ -197,8 +198,8 @@
     const s=story[cueIndex];setTime(s.t);showCue(s);musicFor(s.kind);playMusic();
     $('#playButton').textContent='Ⅱ';$('#guideStatus').textContent=s.kind==='radio'?'Playing the radio':s.kind==='nick'?'The handoff':'Playing the moment';
     endAt=performance.now()+(s.duration||5)*1000;
-    if(s.kind==='nick'&&score.duration>70){score.volume=0;score.currentTime=45}
-    if(s.call===29&&score.duration>70){score.volume=0;score.currentTime=58}if(s.call===57&&score.duration>130){score.volume=0;score.currentTime=120;playMusic()}
+    if(s.kind==='nick')seekScore(45)
+    if(s.call===29)seekScore(58);if(s.call===57)seekScore(120)
     if(s.kind==='radio'){radio.src=d.calls[s.call].audio;radio.currentTime=0;radio.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
     if(s.kind==='clip'){guideClip.src=d.media[s.media].src;guideClip.currentTime=0;guideClip.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
     if(s.kind==='cockpit'){cockpit.currentTime=Math.max(0,s.t-d.cockpitStart);cockpit.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
