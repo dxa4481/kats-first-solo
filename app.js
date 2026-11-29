@@ -19,29 +19,31 @@
   const fmt = (t, secs=true) => new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit',second:secs?'2-digit':undefined,hour12:true}).format(new Date(t*1000));
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let current = d.start, lastFrame=0, activeCall=-1;
-  const story = [
-    {kind:'radio',call:0,title:'The first call',desc:'Kat asks Oakland Ground for a taxi clearance to begin pattern work.'},
-    {kind:'radio',call:3,title:'Into the pattern',desc:'N84DL is cleared for the first takeoff with Nick aboard.'},
+  const radioHighlights = {
+    0:['The first call','Kat asks Oakland Ground for a taxi clearance to begin pattern work.'],
+    3:['Into the pattern','N84DL is cleared for the first takeoff with Nick aboard.'],
+    8:['A circle over the Coliseum','Tower makes room for other arrivals.'],
+    10:['One more turn','Kat makes another left 360 for spacing.'],
+    22:['A full stop','Kat asks to land and taxi back. This is the last landing with Nick aboard.'],
+    29:['Kat goes solo','Tower clears N84DL to take off again, this time with Kat flying alone.'],
+    32:['Traffic and a weather balloon','Tower shares traffic information during the solo pattern.'],
+    34:['Another 360','Kat circles over the Coliseum for sequencing.'],
+    36:['Extend downwind','Kat follows a Gulfstream into the arrival sequence.'],
+    51:['This one is a full stop','Kat confirms the next landing will end the solo pattern work.'],
+    57:['A nice landing','A happy line from the final radio exchange.'],
+    58:['Nick is waiting','Tower spots the instructor walking back as Kat finishes.']
+  };
+  const interludes = [
     {kind:'photo',media:15,t:clock(14,32),title:'A view from the airfield',desc:'An untimed photo from the day. Its exact place in the flight is unknown.',duration:4},
-    {kind:'radio',call:8,title:'A circle over the Coliseum',desc:'Tower makes room for other arrivals.'},
-    {kind:'radio',call:10,title:'One more turn',desc:'Kat makes another left 360 for spacing.'},
     {kind:'clip',media:7,t:clock(14,43),title:'Watching the approach',desc:'Untimed exterior film from the airfield; shown here as a visual interlude.',duration:6},
-    {kind:'radio',call:22,title:'A full stop',desc:'Kat asks to land and taxi back. This is the last landing with Nick aboard.'},
     {kind:'nick',t:clock(14,58,50),title:'The right seat empties',desc:'Nick steps out near the runup. His exact position and exit time are illustrated from the flight sequence.',duration:6},
-    {kind:'radio',call:29,title:'Kat goes solo',desc:'Tower clears N84DL to take off again, this time with Kat flying alone.'},
     {kind:'cockpit',t:clock(15,2,10),title:'Alone in the cockpit',desc:'A timed excerpt from Kat’s own in-flight recording.',duration:12},
-    {kind:'radio',call:32,title:'Traffic and a weather balloon',desc:'Tower shares traffic information during the solo pattern.'},
-    {kind:'radio',call:34,title:'Another 360',desc:'Kat circles over the Coliseum for sequencing.'},
     {kind:'cockpit',t:clock(15,9,35),title:'The view from her seat',desc:'A timed excerpt from the cockpit film.',duration:10},
-    {kind:'radio',call:36,title:'Extend downwind',desc:'Kat follows a Gulfstream into the arrival sequence.'},
     {kind:'clip',media:11,t:clock(15,16),title:'Across the airfield',desc:'Untimed exterior film from the day; its exact flight moment is unknown.',duration:6},
     {kind:'photo',media:18,t:clock(15,18),title:'An approach remembered',desc:'An untimed still photo from the airfield.',duration:4},
-    {kind:'radio',call:51,title:'This one is a full stop',desc:'Kat confirms the next landing will end the solo pattern work.'},
-    {kind:'cockpit',t:clock(15,23,15),title:'Back to Oakland',desc:'A timed cockpit excerpt from the final return.',duration:12},
-    {kind:'radio',call:57,title:'A nice landing',desc:'A happy line from the final radio exchange.'},
-    {kind:'radio',call:58,title:'Nick is waiting',desc:'Tower spots the instructor walking back as Kat finishes.'}
+    {kind:'cockpit',t:clock(15,23,15),title:'Back to Oakland',desc:'A timed cockpit excerpt from the final return.',duration:12}
   ];
-  story.forEach(s=>{if(s.call!==undefined)s.t=d.calls[s.call].t});
+  const story = d.calls.map((call,i)=>({kind:'radio',call:i,t:call.t,title:radioHighlights[i]?.[0]||`Radio call ${String(i+1).padStart(2,'0')}`,desc:radioHighlights[i]?.[1]||'Hear the original Oakland radio at this point in the flight.'})).concat(interludes).sort((a,b)=>a.t-b.t || (a.kind==='radio'&&b.kind!=='radio'?-1:a.kind!=='radio'&&b.kind==='radio'?1:(a.call??0)-(b.call??0)));
   const markers=$('#timelineMarkers');
   chapters.forEach(c=>{const dot=document.createElement('i');dot.className='timeline-marker'+(c.solo?' solo':'');dot.style.left=((c.t-d.start)/(d.end-d.start)*100)+'%';dot.title=c.time+' '+c.title;markers.appendChild(dot)});
   const callList=$('#callList');
@@ -51,7 +53,7 @@
 
   const sceneEl=$('#scene');
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#d9e5e8');
-  const camera=new THREE.PerspectiveCamera(42,1,.1,700);
+  const camera=new THREE.PerspectiveCamera(42,1,.1,1200);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;sceneEl.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight(0xffffff,0x8c9494,1.65));
   const sun=new THREE.DirectionalLight(0xfff0dd,1.2);sun.position.set(-50,110,60);scene.add(sun);
@@ -120,28 +122,49 @@
   const plane=makeCessna();scene.add(plane);
   const stemGeom=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);const stem=new THREE.Line(stemGeom,new THREE.LineDashedMaterial({color:0x5b252f,dashSize:1.4,gapSize:1.2,transparent:true,opacity:.47}));scene.add(stem);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.4,32),new THREE.MeshBasicMaterial({color:0x5b252f,transparent:true,opacity:.24,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.65;scene.add(shadow);
-  const home={theta:.48,phi:.59,radius:205};
-  let theta=home.theta,phi=home.phi,radius=home.radius,target=new THREE.Vector3(0,8,0);
-  let wantTheta=theta,wantPhi=phi,wantRadius=radius,wantTarget=target.clone(),follow=false;
-  const pointers=new Map();let pointerMode='orbit',panMode=false;
+  const routeBounds=vectors.reduce((b,p)=>({minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),minZ:Math.min(b.minZ,p.z),maxZ:Math.max(b.maxZ,p.z)}),{minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity});
+  const home={theta:.12,phi:.27,radius:300,target:new THREE.Vector3((routeBounds.minX+routeBounds.maxX)/2,8,(routeBounds.minZ+routeBounds.maxZ)/2)};
+  let theta=home.theta,phi=home.phi,radius=home.radius,target=home.target.clone();
+  let wantTheta=theta,wantPhi=phi,wantRadius=radius,wantTarget=target.clone(),follow=false,cameraTouched=false;
+  const pointers=new Map();let pointerMode='pan',panMode=true;
+  $('#panMode').classList.add('active');
   function updateCamera(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);render()}
   function updateCameraFrame(dt){if(follow)wantTarget.set(plane.position.x,8,plane.position.z);const k=1-Math.exp(-Math.min(dt,.05)*9);const moving=Math.abs(wantTheta-theta)+Math.abs(wantPhi-phi)+Math.abs(wantRadius-radius)*.01+wantTarget.distanceTo(target)*.01>.0001;if(!moving)return;theta+=(wantTheta-theta)*k;phi+=(wantPhi-phi)*k;radius+=(wantRadius-radius)*k;target.lerp(wantTarget,k);updateCamera()}
-  function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateCamera()}
+  function fitRadius(){
+    let lo=80,hi=950;
+    for(let n=0;n<19;n++){
+      const test=(lo+hi)/2;
+      camera.position.set(home.target.x+test*Math.sin(home.phi)*Math.sin(home.theta),home.target.y+test*Math.cos(home.phi),home.target.z+test*Math.sin(home.phi)*Math.cos(home.theta));
+      camera.lookAt(home.target);camera.updateMatrixWorld();
+      let fits=true;
+      for(let i=0;i<vectors.length;i+=3){const q=vectors[i].clone().project(camera);if(Math.abs(q.x)>.78||Math.abs(q.y)>.76||q.z>1||q.z< -1){fits=false;break}}
+      if(fits)hi=test;else lo=test;
+    }
+    return hi;
+  }
+  function resize(){const w=sceneEl.clientWidth,h=sceneEl.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();home.radius=fitRadius();if(!cameraTouched){theta=wantTheta=home.theta;phi=wantPhi=home.phi;radius=wantRadius=home.radius;target.copy(home.target);wantTarget.copy(home.target)}updateCamera()}
   new ResizeObserver(resize).observe(sceneEl);
-  function panBy(dx,dy){const units=2*wantRadius*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,sceneEl.clientHeight);wantTarget.x+=(-dx*Math.cos(wantTheta)-dy*Math.sin(wantTheta))*units;wantTarget.z+=(dx*Math.sin(wantTheta)-dy*Math.cos(wantTheta))*units;wantTarget.x=THREE.MathUtils.clamp(wantTarget.x,-105,105);wantTarget.z=THREE.MathUtils.clamp(wantTarget.z,-75,75);follow=false;$('#followPlane').classList.remove('active')}
   const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);const raycaster=new THREE.Raycaster();
-  function zoomBy(factor,clientX,clientY){const old=wantRadius;wantRadius=THREE.MathUtils.clamp(old*factor,50,370);if(clientX!==undefined&&wantRadius<old){const rect=sceneEl.getBoundingClientRect();const ndc=new THREE.Vector2(((clientX-rect.left)/rect.width)*2-1,-((clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(ndc,camera);const hit=new THREE.Vector3();if(raycaster.ray.intersectPlane(groundPlane,hit)){wantTarget.lerp(new THREE.Vector3(hit.x,8,hit.z),Math.min(.35,1-wantRadius/old));wantTarget.x=THREE.MathUtils.clamp(wantTarget.x,-105,105);wantTarget.z=THREE.MathUtils.clamp(wantTarget.z,-75,75)}}}
+  function groundAt(clientX,clientY){const rect=sceneEl.getBoundingClientRect();raycaster.setFromCamera(new THREE.Vector2(((clientX-rect.left)/rect.width)*2-1,-((clientY-rect.top)/rect.height)*2+1),camera);return raycaster.ray.intersectPlane(groundPlane,new THREE.Vector3())}
+  function panBy(dx,dy,clientX,clientY){
+    let x,z;
+    if(clientX!==undefined){const before=groundAt(clientX-dx,clientY-dy),after=groundAt(clientX,clientY);if(before&&after){x=before.x-after.x;z=before.z-after.z}}
+    if(x===undefined){const units=2*radius*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,sceneEl.clientHeight);x=(-dx*Math.cos(theta)-dy*Math.sin(theta))*units;z=(dx*Math.sin(theta)-dy*Math.cos(theta))*units}
+    wantTarget.x=THREE.MathUtils.clamp(wantTarget.x+x,-125,125);wantTarget.z=THREE.MathUtils.clamp(wantTarget.z+z,-85,85);
+    target.copy(wantTarget);follow=false;cameraTouched=true;$('#followPlane').classList.remove('active');updateCamera();
+  }
+  function zoomBy(factor,clientX,clientY){cameraTouched=true;const old=wantRadius;wantRadius=THREE.MathUtils.clamp(old*factor,45,950);if(clientX!==undefined&&wantRadius<old){const hit=groundAt(clientX,clientY);if(hit){wantTarget.lerp(new THREE.Vector3(hit.x,8,hit.z),Math.min(.35,1-wantRadius/old));wantTarget.x=THREE.MathUtils.clamp(wantTarget.x,-125,125);wantTarget.z=THREE.MathUtils.clamp(wantTarget.z,-85,85)}}}
   sceneEl.addEventListener('contextmenu',e=>e.preventDefault());
-  sceneEl.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});pointerMode=(panMode||e.button===2||e.shiftKey)?'pan':'orbit';sceneEl.setPointerCapture(e.pointerId)});
+  sceneEl.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});pointerMode=(e.button===2||e.shiftKey)?'orbit':panMode?'pan':'orbit';sceneEl.setPointerCapture(e.pointerId)});
   sceneEl.addEventListener('pointerup',e=>pointers.delete(e.pointerId));sceneEl.addEventListener('pointercancel',e=>pointers.delete(e.pointerId));
-  sceneEl.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const entries=[...pointers.entries()];const a=entries[0],b=entries[1];const previousA=a[0]===e.pointerId?old:a[1],previousB=b[0]===e.pointerId?old:b[1];const oldDistance=Math.hypot(previousA.x-previousB.x,previousA.y-previousB.y);const newDistance=Math.hypot(a[1].x-b[1].x,a[1].y-b[1].y);if(oldDistance>8&&newDistance>8)zoomBy(oldDistance/newDistance);panBy((a[1].x+b[1].x-previousA.x-previousB.x)/2,(a[1].y+b[1].y-previousA.y-previousB.y)/2)}else if(pointerMode==='pan'||e.shiftKey){panBy(e.clientX-old.x,e.clientY-old.y)}else{wantTheta-=(e.clientX-old.x)*.0048;wantPhi=THREE.MathUtils.clamp(wantPhi-(e.clientY-old.y)*.0045,.055,1.35)}});
+  sceneEl.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const entries=[...pointers.entries()];const a=entries[0],b=entries[1];const previousA=a[0]===e.pointerId?old:a[1],previousB=b[0]===e.pointerId?old:b[1];const oldDistance=Math.hypot(previousA.x-previousB.x,previousA.y-previousB.y);const newDistance=Math.hypot(a[1].x-b[1].x,a[1].y-b[1].y);if(oldDistance>8&&newDistance>8)zoomBy(oldDistance/newDistance);const dx=(a[1].x+b[1].x-previousA.x-previousB.x)/2,dy=(a[1].y+b[1].y-previousA.y-previousB.y)/2;panBy(dx,dy,(a[1].x+b[1].x)/2,(a[1].y+b[1].y)/2)}else if(pointerMode==='pan'&&!e.shiftKey){panBy(e.clientX-old.x,e.clientY-old.y,e.clientX,e.clientY)}else{cameraTouched=true;wantTheta-=(e.clientX-old.x)*.0048;wantPhi=THREE.MathUtils.clamp(wantPhi-(e.clientY-old.y)*.0045,.055,1.35)}});
   sceneEl.addEventListener('wheel',e=>{e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?sceneEl.clientHeight:1);zoomBy(Math.exp(THREE.MathUtils.clamp(delta,-220,220)*.0011),e.clientX,e.clientY)},{passive:false});
   sceneEl.addEventListener('dblclick',()=>{wantTarget.set(plane.position.x,8,plane.position.z);wantRadius=Math.min(wantRadius,125)});
   $('#zoomIn').onclick=()=>zoomBy(.8);$('#zoomOut').onclick=()=>zoomBy(1.25);
-  $('#panMode').onclick=()=>{panMode=!panMode;$('#panMode').classList.toggle('active',panMode);$('#sceneHint').textContent=panMode?'Drag to move map · Scroll to zoom':'Drag to turn · Pan button to move · Scroll to zoom'};
-  $('#view3d').onclick=()=>{wantTheta=home.theta;wantPhi=home.phi};$('#viewTop').onclick=()=>{wantTheta=0;wantPhi=.06};
+  $('#panMode').onclick=()=>{panMode=!panMode;$('#panMode').classList.toggle('active',panMode);$('#panMode').textContent=panMode?'Pan':'Orbit';$('#panMode').setAttribute('aria-label',panMode?'Pan mode active. Click for orbit mode.':'Orbit mode active. Click for pan mode.');$('#sceneHint').textContent=panMode?'Drag to move map · Shift-drag to turn · Scroll to zoom':'Drag to turn · Click Orbit to pan · Scroll to zoom'};
+  $('#view3d').onclick=()=>{cameraTouched=true;wantTheta=home.theta;wantPhi=home.phi};$('#viewTop').onclick=()=>{cameraTouched=true;wantTheta=0;wantPhi=.06};
   $('#followPlane').onclick=()=>{follow=!follow;$('#followPlane').classList.toggle('active',follow);if(follow)wantTarget.set(plane.position.x,8,plane.position.z)};
-  $('#resetView').onclick=()=>{follow=false;panMode=false;$('#followPlane').classList.remove('active');$('#panMode').classList.remove('active');$('#sceneHint').textContent='Drag to turn · Pan button to move · Scroll to zoom';wantTheta=home.theta;wantPhi=home.phi;wantRadius=home.radius;wantTarget.set(0,8,0)};
+  $('#resetView').onclick=()=>{follow=false;cameraTouched=false;panMode=true;$('#followPlane').classList.remove('active');$('#panMode').classList.add('active');$('#panMode').textContent='Pan';$('#panMode').setAttribute('aria-label','Pan mode active. Click for orbit mode.');$('#sceneHint').textContent='Drag to move map · Shift-drag to turn · Scroll to zoom';wantTheta=home.theta;wantPhi=home.phi;wantRadius=home.radius;wantTarget.copy(home.target)};
   function render(){renderer.render(scene,camera)}
   function nearest(t){let lo=0,hi=track.length-1;while(lo<hi){let mid=(lo+hi)>>1;if(track[mid][0]<t)lo=mid+1;else hi=mid}return track[Math.max(0,Math.min(track.length-1,lo))]}
   function indexAt(t){let lo=0,hi=track.length-1;while(lo<hi){let mid=(lo+hi)>>1;if(track[mid][0]<t)lo=mid+1;else hi=mid}return lo}
@@ -214,7 +237,7 @@
   function pauseGuide(){if(phase!=='playing'&&phase!=='travel')return;timerLeft=Math.max(0,endAt-performance.now());stopMedia();score.pause();phase='paused';travel=null;$('#playButton').textContent='▶';$('#guideStatus').textContent='Paused · Play or skip'}
   function toggleGuide(){if(phase==='playing'||phase==='travel'){pauseGuide();return}if(phase==='complete'){goToCue(0);return}if(phase==='paused'&&cueStarted){phase='playing';endAt=performance.now()+timerLeft;$('#playButton').textContent='Ⅱ';$('#guideStatus').textContent='Playing the moment';playMusic();const s=story[cueIndex];if(s.kind==='radio')radio.play().catch(()=>{});if(s.kind==='clip')guideClip.play().catch(()=>{});if(s.kind==='cockpit')cockpit.play().catch(()=>{});return}goToCue(cueIndex)}
   $('#startStory').onclick=()=>{scrollToScene();goToCue(0)};
-  $('#jumpSolo').onclick=()=>{scrollToScene();goToCue(8)};
+  $('#jumpSolo').onclick=()=>{scrollToScene();goToCue(story.findIndex(s=>s.call===29))};
   $('#playButton').onclick=toggleGuide;
   $('#previousMoment').onclick=()=>goToCue(Math.max(0,cueIndex-1));
   $('#skipMoment').onclick=nextCue;
