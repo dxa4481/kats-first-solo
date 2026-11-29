@@ -1,5 +1,28 @@
 # Kat’s first solo
 
-Static, self-contained flight story for N84DL at KOAK on November 28, 2026. The site combines ADS-B positions, selected Oakland radio calls, timed cockpit film, untimed airfield media, and a playful illustrated instructor. The page’s About the data panel explains timing and altitude caveats.
-
+A replay of Kat’s first solo flight in N84DL at Oakland (KOAK) on November 28, 2026.
 Published at https://katsfirstsolo.com/ through GitHub Pages.
+
+One continuous experience: the airplane flies its recorded ADS-B track over a 3D map of
+Oakland, slowing to real time for every radio call, cockpit-film excerpt and ramp clip, and
+flying through the quiet stretches in between. Nick, the instructor, gets out at the run-up
+and waits (visibly) until Tower spots him walking back.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `index.html`, `style.css` | Page shell and styles |
+| `js/story.js` | Who said what, chapters, the non-radio moments, Nick’s moods |
+| `js/scene.js` | three.js stage: terrain, track, Cessna, camera, map labels |
+| `js/app.js` | The player: clock, audio, timeline, radio log, collection |
+| `js/nick.js` | Nick’s cartoon (SVG) |
+| `data.js` | ADS-B track, radio call list, media list |
+| `calls-meta.js` | Clip durations and waveform bars — rebuild with `python3 tools/build_meta.py` |
+| `elevation.js` | USGS 3DEP elevation grid |
+| `map/` | USGS aerial imagery (whole area + a sharper airport inset, two sizes each) |
+| `map-image.js` | Embedded low-res aerial, used only when the page is opened from `file://` |
+| `clips/`, `media/` | Original radio clips, cockpit film, ramp footage, score |
+
+No build step. Serve the folder with any static server that supports HTTP range requests
+(needed to seek the cockpit film). The About panel on the page explains the data caveats.
