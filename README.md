@@ -24,5 +24,5 @@ and waits (visibly) until Tower spots him walking back.
 | `map-image.js` | Embedded low-res aerial, used only when the page is opened from `file://` |
 | `clips/`, `media/` | Original radio clips, cockpit film, ramp footage, score |
 
-No build step. Serve the folder with any static server that supports HTTP range requests
-(needed to seek the cockpit film). The About panel on the page explains the data caveats.
+No build step. Preview locally with `python3 tools/serve.py` (it supports HTTP range requests,
+which the cockpit film needs to seek). The About panel on the page explains the data caveats.
