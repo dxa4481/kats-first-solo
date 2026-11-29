@@ -148,6 +148,7 @@
   function positionAt(t){const i=indexAt(t);if(i===0)return track[0];const a=track[i-1],b=track[i],r=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]||1)));return [t,a[1]+(b[1]-a[1])*r,a[2]+(b[2]-a[2])*r,(typeof a[3]==='number'?a[3]:0)+((typeof b[3]==='number'?b[3]:0)-(typeof a[3]==='number'?a[3]:0))*r,(a[4]||0)+((b[4]||0)-(a[4]||0))*r,b[5]??a[5]??0,b[6]]}
   function currentChapter(){let c=chapters[0],i=0;chapters.forEach((x,j)=>{if(current>=x.t){c=x;i=j}});return [c,i]}
   const radio=$('#radioPlayer'), cockpit=$('#cockpitVideo'), guideClip=$('#guideClip'), score=$('#scorePlayer');
+  $('#guideNick').prepend($('#nickMoment .nick-art svg').cloneNode(true));
   let phase='ready', cueIndex=0, travel=null, endAt=0, timerLeft=0, scoreTarget=0, scoreEnabled=true, cueStarted=false;
   const modelNose=new THREE.Vector3(0,0,-1);
   function setTime(t){
@@ -196,8 +197,8 @@
     const s=story[cueIndex];setTime(s.t);showCue(s);musicFor(s.kind);playMusic();
     $('#playButton').textContent='Ⅱ';$('#guideStatus').textContent=s.kind==='radio'?'Playing the radio':s.kind==='nick'?'The handoff':'Playing the moment';
     endAt=performance.now()+(s.duration||5)*1000;
-    if(s.kind==='nick'){$('#guideNick').textContent='✦ Nick steps out. The right seat is empty. Kat takes off alone next.';if(score.duration>70){score.volume=0;score.currentTime=45}}
-    if(s.call===29&&score.duration>70){score.volume=0;score.currentTime=58}
+    if(s.kind==='nick'&&score.duration>70){score.volume=0;score.currentTime=45}
+    if(s.call===29&&score.duration>70){score.volume=0;score.currentTime=58}if(s.call===57&&score.duration>130){score.volume=0;score.currentTime=120;playMusic()}
     if(s.kind==='radio'){radio.src=d.calls[s.call].audio;radio.currentTime=0;radio.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
     if(s.kind==='clip'){guideClip.src=d.media[s.media].src;guideClip.currentTime=0;guideClip.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
     if(s.kind==='cockpit'){cockpit.currentTime=Math.max(0,s.t-d.cockpitStart);cockpit.play().catch(()=>{$('#guideStatus').textContent='Tap Play or Skip to continue';pauseGuide()})}
@@ -208,11 +209,11 @@
     $('#playButton').textContent='Ⅱ';musicFor('travel');playMusic();
     travel={from:current,to:s.t,start:performance.now(),duration:Math.min(950,Math.max(400,Math.abs(s.t-current)*.35))};
   }
-  function nextCue(){if(cueIndex+1<story.length)goToCue(cueIndex+1);else{stopMedia();phase='complete';scoreTarget=.16;$('#guideProgressFill').style.width='100%';$('#guideStatus').textContent='The whole flight, in moments';$('#guideNext').textContent='Replay from the first call';$('#playButton').textContent='↻'}}
+  function nextCue(){if(cueIndex+1<story.length)goToCue(cueIndex+1);else{stopMedia();phase='complete';scoreTarget=.16;setTimeout(()=>{if(phase==='complete'){scoreTarget=0;setTimeout(()=>score.pause(),1800)}},3000);$('#guideProgressFill').style.width='100%';$('#guideStatus').textContent='The whole flight, in moments';$('#guideNext').textContent='Replay from the first call';$('#playButton').textContent='↻'}}
   function pauseGuide(){if(phase!=='playing'&&phase!=='travel')return;timerLeft=Math.max(0,endAt-performance.now());stopMedia();score.pause();phase='paused';travel=null;$('#playButton').textContent='▶';$('#guideStatus').textContent='Paused · Play or skip'}
   function toggleGuide(){if(phase==='playing'||phase==='travel'){pauseGuide();return}if(phase==='complete'){goToCue(0);return}if(phase==='paused'&&cueStarted){phase='playing';endAt=performance.now()+timerLeft;$('#playButton').textContent='Ⅱ';$('#guideStatus').textContent='Playing the moment';playMusic();const s=story[cueIndex];if(s.kind==='radio')radio.play().catch(()=>{});if(s.kind==='clip')guideClip.play().catch(()=>{});if(s.kind==='cockpit')cockpit.play().catch(()=>{});return}goToCue(cueIndex)}
   $('#startStory').onclick=()=>{scrollToScene();goToCue(0)};
-  $('#jumpSolo').onclick=()=>{scrollToScene();goToCue(7)};
+  $('#jumpSolo').onclick=()=>{scrollToScene();goToCue(8)};
   $('#playButton').onclick=toggleGuide;
   $('#previousMoment').onclick=()=>goToCue(Math.max(0,cueIndex-1));
   $('#skipMoment').onclick=nextCue;
