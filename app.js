@@ -254,7 +254,7 @@
   function animate(now){
     const dt=lastFrame?(now-lastFrame)/1000:.016;lastFrame=now;
     if(phase==='travel'&&travel){const u=Math.min(1,(now-travel.start)/travel.duration),ease=1-Math.pow(1-u,3);setTime(travel.from+(travel.to-travel.from)*ease);if(u>=1)beginCue()}
-    if(phase==='playing'&&['photo','nick','clip','cockpit'].includes(story[cueIndex].kind)&&now>=endAt)nextCue();
+    if(phase==='playing'&&['photo','nick','cockpit'].includes(story[cueIndex].kind)&&now>=endAt)nextCue();
     if(scoreEnabled&&!score.paused){score.volume+=(scoreTarget-score.volume)*Math.min(1,dt*3.4);if(score.volume<.001)score.volume=0}
     const beat=1+.15*(.5+.5*Math.sin(now/135));if(nickSprite.visible){nickSprite.scale.set(12*beat,15*beat,1);soloHalo.material.opacity=.42+.3*(.5+.5*Math.sin(now/170));render()}
     updateCameraFrame(dt);requestAnimationFrame(animate);
