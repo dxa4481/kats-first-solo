@@ -8,6 +8,10 @@ Oakland, slowing to real time for every radio call, cockpit-film excerpt and ram
 flying through the quiet stretches in between. Nick, the instructor, gets out at the run-up
 and waits (visibly) until Tower spots him walking back.
 
+The radio sequence contains 58 calls attributed to N84DL and three adjacent pilot clips near
+the solo departure that the provider did not attribute or transcribe. Their descriptive labels
+are inferred from the surrounding Tower replies; the original audio plays in the replay.
+
 ## Layout
 
 | Path | What it is |

@@ -20,7 +20,7 @@
   /* Speakers were separated by voice pitch (Kat ≈ 215 Hz, controllers ≈ 100–130 Hz)
      and checked against the phraseology. Index = position in data.js. */
   const KAT = new Set([0, 5, 7, 9, 11, 13, 15, 17, 19, 21, 22, 24, 26, 31, 33, 35, 37, 39, 41, 43, 46, 47, 51, 55]);
-  const who = (i) => (i === 1 ? 'ground' : i === 44 ? 'unknown' : KAT.has(i) ? 'kat' : 'tower');
+  const who = (i, c) => c.speaker_role || (i === 1 ? 'ground' : i === 44 ? 'unknown' : KAT.has(i) ? 'kat' : 'tower');
   const SPEAKER = { kat: 'Kat', tower: 'Oakland Tower', ground: 'Oakland Ground', unknown: 'On frequency' };
 
   /* Light, obvious fixes to the automated transcript (place name, callsign, digits). */
@@ -41,11 +41,12 @@
     const prev = d.calls[i - 1];
     if (prev && prev.audio === c.audio) return; // same capture listed twice by the provider
     const dur = meta[i] ? meta[i].dur : 4;
+    const role = who(i, c);
     calls.push({
       kind: 'radio',
       i,
-      who: who(i),
-      speaker: SPEAKER[who(i)],
+      who: role,
+      speaker: c.speaker_label || SPEAKER[role],
       text: tidy(c.text),
       audio: c.audio,
       bars: meta[i] ? meta[i].bars : [],
@@ -54,6 +55,7 @@
       s: Math.max(d.start, c.t - dur),
     });
   });
+  calls.sort((a, b) => a.s - b.s);
 
   /* Key flight events, read off the ADS-B track. */
   const EV = {
@@ -73,6 +75,7 @@
     { t: at(14, 43, 33), title: 'Lap after lap', blurb: 'Three more trips around the pattern with Nick.' },
     { t: at(14, 52, 46), title: 'Full stop, taxi back', blurb: 'The last landing with an instructor aboard.' },
     { t: EV.nickOut, title: 'Nick gets out', blurb: 'At the run-up area, the right seat empties.', nick: true },
+    { t: at(15, 0, 55), title: 'The first solo request', blurb: 'A recovered pilot clip plays here. Its words were not reliably transcribed.' },
     { t: at(15, 1, 51), title: 'Kat goes solo', blurb: 'Cleared for takeoff. This time she is alone.', solo: true },
     { t: at(15, 9, 22), title: 'A 360, alone', blurb: 'Tower sends her around the Coliseum for spacing.' },
     { t: at(15, 10, 59), title: 'Follow the Gulfstream', blurb: 'Extend downwind. Caution, wake turbulence.' },
